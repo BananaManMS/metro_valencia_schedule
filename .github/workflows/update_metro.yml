@@ -35,6 +35,22 @@ jobs:
         run: |
           python process_metro.py
 
+      - name: Upload to Cloudflare R2
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
+        run: |
+          if [ ! -f "data/metro_schedule.json" ]; then
+            echo "Error: no se generó data/metro_schedule.json."
+            exit 1
+          fi
+          command -v rclone >/dev/null || (sudo apt-get update && sudo apt-get install -y rclone)
+          rclone copyto ./data/metro_schedule.json r2:viatgem-gtfs/metrovalencia/metro_schedule.json
+
       - name: Deploy clean data branch
         run: |
           if [ -d "data" ]; then
